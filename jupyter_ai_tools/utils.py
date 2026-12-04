@@ -81,6 +81,12 @@ def notebook_api_path(file_path: str) -> str:
     try:
         return absolute.relative_to(root).as_posix()
     except ValueError:
+        if path.is_absolute():
+            resolved_root = root.resolve()
+            # Match the root itself, preserving the Contents API path below it.
+            for parent in reversed(absolute.parents):
+                if parent.resolve() == resolved_root:
+                    return absolute.relative_to(parent).as_posix()
         raise ValueError(
             "Notebook path must be inside the Jupyter root. Use a root-relative path."
         ) from None

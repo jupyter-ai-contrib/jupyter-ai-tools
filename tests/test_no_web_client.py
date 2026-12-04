@@ -185,11 +185,14 @@ async def test_select_cell_returns_the_error(no_web_client, notebook_path):
 
 async def test_create_notebook_reports_not_opened(notebook_path):
     os.remove(notebook_path)
-    with patch(
-        "jupyter_ai_tools.toolkits.jupyterlab.execute_command",
-        new_callable=AsyncMock,
-        return_value=NO_WEB_CLIENT,
-    ), patch("jupyter_ai_tools.utils.get_serverapp") as server:
+    with (
+        patch(
+            "jupyter_ai_tools.toolkits.jupyterlab.execute_command",
+            new_callable=AsyncMock,
+            return_value=NO_WEB_CLIENT,
+        ),
+        patch("jupyter_ai_tools.utils.get_serverapp") as server,
+    ):
         server.return_value.root_dir = str(Path(notebook_path).parent)
         message = await create_notebook(notebook_path)
     assert message.startswith("Successfully created notebook")
