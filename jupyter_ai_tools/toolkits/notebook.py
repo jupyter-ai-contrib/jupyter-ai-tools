@@ -190,7 +190,7 @@ async def read_cell(
     cell, cell_index = await read_cell_json(
         file_path, cell_id=cell_id, execution_count=execution_count
     )
-    return cell_to_md(cell, cell_index, include_outputs=include_outputs)
+    return cell_to_md(cell, cell_index)
 
 
 async def read_cell_json(

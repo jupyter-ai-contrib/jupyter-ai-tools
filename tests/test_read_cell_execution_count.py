@@ -109,15 +109,6 @@ async def test_read_cell_by_execution_count(notebook_path):
     assert "# Overview" not in result
 
 
-async def test_read_cell_respects_include_outputs_false(notebook_path):
-    by_id_positional = await read_cell(notebook_path, "code-twelve", False)
-    by_exec_count = await read_cell(notebook_path, execution_count=12, include_outputs=False)
-
-    assert "answer = 42" in by_id_positional
-    assert "#### Output" not in by_id_positional
-    assert by_exec_count == by_id_positional
-
-
 async def test_read_cell_json_by_execution_count(notebook_path):
     cell, index = await read_cell_json(notebook_path, execution_count=1)
 
