@@ -1263,7 +1263,7 @@ async def select_cell(
             "jupyterlab-ai-commands:get-notebook-info", {"notebookPath": target_path}
         )
         check_frontend_command(info)
-        info_result = (info.get("result") or {})
+        info_result = info.get("result") or {}
         cells = info_result.get("cells") or []
         ids = [c.get("cellId") for c in cells]
         if cell_id not in ids:
