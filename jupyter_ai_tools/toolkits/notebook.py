@@ -7,6 +7,7 @@ from typing import TYPE_CHECKING, Any, Dict, List, Literal, Optional, Tuple
 import nbformat
 
 from ..adapters._notebook_helpers import (
+    get_cell_index_from_execution_count_json,
     get_cell_index_from_id_json,
     get_cell_index_from_id_nbformat,
     process_notebook_output,
@@ -153,48 +154,64 @@ async def read_notebook_json(file_path: str) -> Dict[str, Any]:
     return await adapter.read(file_path)
 
 
-async def read_cell(file_path: str, cell_id: str, include_outputs: bool = True) -> str:
+async def read_cell(
+    file_path: str,
+    cell_id: Optional[str] = None,
+    include_outputs: bool = True,
+    execution_count: Optional[int] = None,
+) -> str:
     """Returns the notebook cell as a markdown string.
 
     This function reads a specific cell from a Jupyter notebook file and converts
     it to a markdown string. It uses the read_cell_json function to read the cell
-    and then converts it to markdown.
+    and then converts it to markdown. Specify either ``cell_id`` or
+    ``execution_count``.
 
     Args:
         file_path:
             The relative path to the notebook file on the filesystem.
         cell_id:
-            The nbformat id of the cell.
+            The nbformat id of the cell. Mutually exclusive with ``execution_count``.
         include_outputs:
             If True, cell outputs will be included in the markdown. Default is True.
+        execution_count:
+            Optional execution count (the prompt number shown on code cells,
+            e.g. ``12`` for ``In [12]``). Mutually exclusive with ``cell_id``.
 
     Returns:
         The cell content as a markdown string.
 
     Raises:
-        LookupError: If no cell with the given ID is found.
+        ValueError: If neither or both of ``cell_id`` and ``execution_count`` are
+            provided, if ``execution_count`` is invalid, or if multiple cells share
+            the given ``execution_count``.
+        LookupError: If no matching cell is found.
     """
-    try:
-        # Resolve cell_id in case it's an index
-        resolved_cell_id = cell_id
-        cell, cell_index = await read_cell_json(file_path, resolved_cell_id)
-        cell_md = cell_to_md(cell, cell_index)
-        return cell_md
-    except Exception:
-        raise
+    cell, cell_index = await read_cell_json(
+        file_path, cell_id=cell_id, execution_count=execution_count
+    )
+    return cell_to_md(cell, cell_index)
 
 
-async def read_cell_json(file_path: str, cell_id: str) -> Tuple[Dict[str, Any], int]:
+async def read_cell_json(
+    file_path: str,
+    cell_id: Optional[str] = None,
+    execution_count: Optional[int] = None,
+) -> Tuple[Dict[str, Any], int]:
     """Returns the notebook cell as a JSON dictionary and its index.
 
     This function reads a specific cell from a Jupyter notebook file and returns
     both the cell content as a dictionary and the cell's index within the notebook.
+    Specify either ``cell_id`` or ``execution_count``.
 
     Args:
         file_path:
             The relative path to the notebook file on the filesystem.
         cell_id:
-            The nbformat id of the cell.
+            The nbformat id of the cell. Mutually exclusive with ``execution_count``.
+        execution_count:
+            Optional execution count (the prompt number shown on code cells,
+            e.g. ``12`` for ``In [12]``). Mutually exclusive with ``cell_id``.
 
     Returns:
         A tuple containing:
@@ -202,22 +219,37 @@ async def read_cell_json(file_path: str, cell_id: str) -> Tuple[Dict[str, Any], 
         - The index of the cell in the notebook
 
     Raises:
-        LookupError: If no cell with the given ID is found.
+        ValueError: If neither or both of ``cell_id`` and ``execution_count`` are
+            provided, if ``execution_count`` is invalid, or if multiple cells share
+            the given ``execution_count``.
+        LookupError: If no matching cell is found.
     """
-    try:
-        # Resolve cell_id in case it's an index
-        resolved_cell_id = cell_id
-        notebook_json = await read_notebook_json(file_path)
-        cell_index = get_cell_index_from_id_json(notebook_json, resolved_cell_id)
+    if cell_id is not None and execution_count is not None:
+        raise ValueError("Specify either 'cell_id' or 'execution_count', not both")
+    if cell_id is None and execution_count is None:
+        raise ValueError("Either 'cell_id' or 'execution_count' must be provided")
 
-        if cell_index is not None and 0 <= cell_index < len(notebook_json["cells"]):
-            cell = notebook_json["cells"][cell_index]
-            return cell, cell_index
+    if execution_count is not None and (
+        isinstance(execution_count, bool)
+        or not isinstance(execution_count, int)
+        or execution_count < 0
+    ):
+        raise ValueError(f"execution_count must be a non-negative integer, got {execution_count!r}")
 
-        raise LookupError(f"No cell found with {cell_id=}")
+    notebook_json = await read_notebook_json(file_path)
 
-    except Exception:
-        raise
+    if cell_id is not None:
+        cell_index = get_cell_index_from_id_json(notebook_json, cell_id)
+        target_desc = f"{cell_id=}"
+    else:
+        assert execution_count is not None
+        cell_index = get_cell_index_from_execution_count_json(notebook_json, execution_count)
+        target_desc = f"{execution_count=}"
+
+    cells = notebook_json["cells"]
+    if cell_index is not None and 0 <= cell_index < len(cells):
+        return cells[cell_index], cell_index
+    raise LookupError(f"No cell found with {target_desc}")
 
 
 async def read_cell_image(

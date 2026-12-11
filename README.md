@@ -13,7 +13,7 @@ This extension provides runtime-discoverable tools compatible with OpenAI-style 
 ### 🧠 Notebook Tools (`nb_toolkit`)
 
 - `read_notebook`: Read entire notebook contents as markdown
-- `read_cell`: Read a specific notebook cell by index
+- `read_cell`: Read a specific notebook cell by ID or execution count
 - `add_cell`: Add a new cell to a notebook
 - `insert_cell`: Insert a cell at a specific index in the notebook
 - `delete_cell`: Remove a cell from the notebook

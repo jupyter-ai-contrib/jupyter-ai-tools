@@ -1,4 +1,4 @@
-from typing import Any, Dict, Optional
+from typing import Any, Dict, List, Optional
 
 import nbformat
 
@@ -25,6 +25,32 @@ def get_cell_index_from_id_json(notebook_json, cell_id: str) -> Optional[int]:
         if "id" in cell and cell["id"] == cell_id:
             return i
     return None
+
+
+def get_cell_index_from_execution_count_json(
+    notebook_json: Dict[str, Any], execution_count: int
+) -> Optional[int]:
+    """Get cell index from execution_count for a code cell in notebook json dict."""
+    cells = notebook_json["cells"]
+    matches: List[int] = []
+    for i, cell in enumerate(cells):
+        if cell.get("cell_type") != "code":
+            continue
+        count = cell.get("execution_count")
+        if isinstance(count, int) and not isinstance(count, bool) and count == execution_count:
+            matches.append(i)
+
+    if not matches:
+        return None
+    if len(matches) > 1:
+        details = ", ".join(
+            f"index {i} (cell_id={cells[i]['id']!r})" if "id" in cells[i] else f"index {i}"
+            for i in matches
+        )
+        raise ValueError(
+            f"Multiple cells found with {execution_count=}: {details}. Specify cell_id instead."
+        )
+    return matches[0]
 
 
 def get_cell_index_from_id_nbformat(notebook, cell_id: str) -> Optional[int]:
