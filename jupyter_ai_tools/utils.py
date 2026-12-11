@@ -465,23 +465,3 @@ def format_outputs(outputs: List) -> str:
             result.append(f"```\n{traceback}```")
 
     return "\n\n".join(result)
-
-
-async def save_frontend_edit(file_path: str, result: dict) -> dict:
-    """Save a successful browser edit and distinguish an edit from its persistence."""
-    check_frontend_command(result)
-    saved = await run_lab_command(
-        "jupyterlab-ai-commands:save-notebook", {"notebookPath": file_path}
-    )
-    if not saved.get("success"):
-        return {
-            **result,
-            "save_error": saved.get("error") or "The notebook could not be saved",
-            "message": "The edit was applied in JupyterLab. Retry saving, not the edit.",
-        }
-    return result
-
-
-def check_frontend_command(result: dict) -> None:
-    if not result.get("success"):
-        raise RuntimeError(result.get("error") or "The JupyterLab command failed")
