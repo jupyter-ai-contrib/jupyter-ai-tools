@@ -44,16 +44,24 @@ export async function buildNotebook(
 
   const path = `${tmpPath}/${name}`;
 
-  const cellIds = await page.evaluate(() => {
+  const cellIdsHandle = await page.waitForFunction(notebookPath => {
     const app = (window as any).jupyterapp;
-    const panel: any = app.shell.currentWidget;
-    const cells = panel.content.model.cells;
+    const panel = Array.from<any>(app.shell.widgets('main')).find(
+      widget => widget.context?.path === notebookPath
+    );
+    const cells = panel?.content?.model?.cells;
+    if (cells?.length !== 3) {
+      return false;
+    }
+
     const ids: string[] = [];
     for (let i = 0; i < cells.length; i++) {
       ids.push(cells.get(i).id);
     }
     return ids;
-  });
+  }, path);
+  const cellIds = (await cellIdsHandle.jsonValue()) as string[];
+  await cellIdsHandle.dispose();
 
   return { path, cellIds };
 }
