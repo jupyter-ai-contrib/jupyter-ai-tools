@@ -602,7 +602,7 @@ class FrontendAdapter(BaseAdapter):
                 )
                 edited = bool(result.get("success"))
             if cell_type is not None and result.get("success"):
-                result = await self.select_cell(cell_id, None, file_path)
+                result = await self._select_cell(cell_id, file_path)
                 if result.get("success"):
                     type_command = {
                         "code": "notebook:change-cell-to-code",
@@ -628,17 +628,19 @@ class FrontendAdapter(BaseAdapter):
         resp = await run_lab_command(
             "jupyterlab-ai-commands:get-notebook-info", {"notebookPath": file_path}
         )
-        if no_web_client(resp):
-            raise RuntimeError(resp["error"])
-        return (resp.get("result") or {}).get("activeCellId")
+        return (command_result(resp) or {}).get("activeCellId")
 
     async def get_active_notebook(self, username):
         resp = await run_lab_command("jupyterlab-ai-commands:get-notebook-info", {})
-        if no_web_client(resp):
-            raise RuntimeError(resp["error"])
-        return (resp.get("result") or {}).get("notebookPath")
+        return (command_result(resp) or {}).get("notebookPath")
 
     async def select_cell(self, cell_id, username, file_path):
+        result = await self._select_cell(cell_id, file_path)
+        command_result(result)
+        return result
+
+    async def _select_cell(self, cell_id, file_path):
+        # Keep the raw result for edit_cell so it can handle fallback and partial edits.
         from jupyterlab_commands_toolkit.tools import execute_command
 
         info = await run_lab_command(

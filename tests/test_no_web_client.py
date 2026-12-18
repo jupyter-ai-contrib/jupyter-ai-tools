@@ -178,9 +178,24 @@ async def test_get_active_cell_id_raises(no_web_client, notebook_path):
         await get_active_cell_id(notebook_path)
 
 
-async def test_select_cell_returns_the_error(no_web_client, notebook_path):
-    result = await select_cell("cell-1", file_path=notebook_path)
-    assert result == NO_WEB_CLIENT
+async def test_select_cell_raises_without_web_client(no_web_client, notebook_path):
+    with pytest.raises(RuntimeError, match="No JupyterLab web client"):
+        await select_cell("cell-1", file_path=notebook_path)
+
+
+async def test_get_active_notebook_raises_command_error(command_error):
+    with pytest.raises(RuntimeError, match="Cell not found"):
+        await get_active_notebook()
+
+
+async def test_get_active_cell_id_raises_command_error(command_error, notebook_path):
+    with pytest.raises(RuntimeError, match="Cell not found"):
+        await get_active_cell_id(notebook_path)
+
+
+async def test_select_cell_raises_command_error(command_error, notebook_path):
+    with pytest.raises(RuntimeError, match="Cell not found"):
+        await select_cell("cell-1", file_path=notebook_path)
 
 
 async def test_create_notebook_reports_not_opened(notebook_path):

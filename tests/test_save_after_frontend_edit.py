@@ -33,7 +33,7 @@ def _rtc_free():
     with (
         patch("jupyter_ai_tools.adapters.notebook.rtc_available", return_value=False),
         patch(
-            "jupyter_ai_tools.adapters.notebook.FrontendAdapter.select_cell",
+            "jupyter_ai_tools.adapters.notebook.FrontendAdapter._select_cell",
             new_callable=AsyncMock,
             return_value={"success": True},
         ),
@@ -131,10 +131,10 @@ async def test_saves_after_content_edit_when_type_change_fails():
     assert len(saves(mock)) == 1
 
 
-async def test_saves_after_content_edit_when_select_cell_raises():
+async def test_saves_after_content_edit_when_selection_raises():
     with (
         patch(
-            "jupyter_ai_tools.adapters.notebook.FrontendAdapter.select_cell",
+            "jupyter_ai_tools.adapters.notebook.FrontendAdapter._select_cell",
             new_callable=AsyncMock,
             side_effect=ValueError("Cell with ID cell-1 not found in notebook"),
         ),
