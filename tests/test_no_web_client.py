@@ -31,7 +31,7 @@ NO_WEB_CLIENT = {
     "error_code": "no_web_client",
 }
 
-COMMAND_ERROR = {"success": False, "error": "Cell not found"}
+COMMAND_ERROR = {"success": False, "error": "Command failed"}
 
 pytestmark = pytest.mark.asyncio
 
@@ -89,7 +89,7 @@ async def test_read_notebook_json_reads_the_file(no_web_client, notebook_path):
 
 
 async def test_read_notebook_json_raises_command_error(command_error, notebook_path):
-    with pytest.raises(RuntimeError, match="Cell not found"):
+    with pytest.raises(RuntimeError, match="Command failed"):
         await read_notebook_json(notebook_path)
 
 
@@ -108,7 +108,7 @@ async def test_add_cell_above(no_web_client, notebook_path):
 
 
 async def test_add_cell_raises_command_error(command_error, notebook_path):
-    with pytest.raises(RuntimeError, match="Cell not found"):
+    with pytest.raises(RuntimeError, match="Command failed"):
         await add_cell(notebook_path, "x = 1")
     assert len(_cells(notebook_path)) == 2
 
@@ -127,7 +127,7 @@ async def test_insert_cell_appends_without_index(no_web_client, notebook_path):
 
 
 async def test_insert_cell_raises_command_error(command_error, notebook_path):
-    with pytest.raises(RuntimeError, match="Cell not found"):
+    with pytest.raises(RuntimeError, match="Command failed"):
         await insert_cell(notebook_path, "x = 1", insert_index=0)
     assert len(_cells(notebook_path)) == 2
 
@@ -163,7 +163,7 @@ async def test_edit_cell_type_only(no_web_client, notebook_path):
 
 
 async def test_edit_cell_raises_command_error(command_error, notebook_path):
-    with pytest.raises(RuntimeError, match="Cell not found"):
+    with pytest.raises(RuntimeError, match="Command failed"):
         await edit_cell(notebook_path, "cell-1", content="x", cell_type="markdown")
     assert _cells(notebook_path)[0].source == "print(1)"
 
@@ -184,17 +184,17 @@ async def test_select_cell_raises_without_web_client(no_web_client, notebook_pat
 
 
 async def test_get_active_notebook_raises_command_error(command_error):
-    with pytest.raises(RuntimeError, match="Cell not found"):
+    with pytest.raises(RuntimeError, match="Command failed"):
         await get_active_notebook()
 
 
 async def test_get_active_cell_id_raises_command_error(command_error, notebook_path):
-    with pytest.raises(RuntimeError, match="Cell not found"):
+    with pytest.raises(RuntimeError, match="Command failed"):
         await get_active_cell_id(notebook_path)
 
 
 async def test_select_cell_raises_command_error(command_error, notebook_path):
-    with pytest.raises(RuntimeError, match="Cell not found"):
+    with pytest.raises(RuntimeError, match="Command failed"):
         await select_cell("cell-1", file_path=notebook_path)
 
 
